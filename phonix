@@ -1,0 +1,567 @@
+--[[
+    PHONIX GUI (KEYLESS)
+    Warna: Biru lembut
+    Tabs: MAIN, INF, GEARS, GAMEPASS
+    Open Button: Lingkaran "M" (muncul setelah close)
+    Support: Mobile & PC | Drag | Minimize Slide
+--]]
+
+local player = game.Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local userInput = game:GetService("UserInputService")
+local tween = game:GetService("TweenService")
+local replicatedStorage = game:GetService("ReplicatedStorage")
+local events = replicatedStorage:WaitForChild("events")
+
+-- ============================================
+-- VARIABEL OPEN BUTTON
+-- ============================================
+local openButton = nil
+local guiVisible = true
+
+-- ============================================
+-- FUNGSI BUAT OPEN BUTTON (LINGKARAN "M")
+-- ============================================
+local function createOpenButton()
+    if openButton then return end
+    
+    openButton = Instance.new("TextButton")
+    openButton.Size = UDim2.new(0, 55, 0, 55)
+    openButton.Position = UDim2.new(0.85, 0, 0.85, 0)
+    openButton.BackgroundColor3 = Color3.fromRGB(25, 45, 65)
+    openButton.BackgroundTransparency = 0.1
+    openButton.Text = "M"
+    openButton.TextColor3 = Color3.fromRGB(180, 210, 255)
+    openButton.TextSize = 28
+    openButton.Font = Enum.Font.GothamBold
+    openButton.BorderSizePixel = 0
+    openButton.ZIndex = 100
+    openButton.Parent = playerGui
+    
+    -- Corner (lingkaran)
+    local corner = Instance.new("UICorner", openButton)
+    corner.CornerRadius = UDim.new(1, 0)
+    
+    -- Stroke
+    local stroke = Instance.new("UIStroke", openButton)
+    stroke.Color = Color3.fromRGB(80, 140, 200)
+    stroke.Thickness = 2
+    stroke.Transparency = 0.3
+    
+    -- Hover effect
+    openButton.MouseEnter:Connect(function()
+        tween:Create(openButton, TweenInfo.new(0.2), {Size = UDim2.new(0, 60, 0, 60)}):Play()
+    end)
+    openButton.MouseLeave:Connect(function()
+        tween:Create(openButton, TweenInfo.new(0.2), {Size = UDim2.new(0, 55, 0, 55)}):Play()
+    end)
+    
+    -- Drag Open Button (PC + Mobile)
+    local dragging = false
+    local dragStart, startPos
+    
+    openButton.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = openButton.Position
+        end
+    end)
+    
+    userInput.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart
+            openButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+    
+    userInput.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+    
+    -- Klik untuk buka GUI
+    openButton.MouseButton1Click:Connect(function()
+        guiVisible = true
+        gui.Enabled = true
+        openButton.Visible = false
+    end)
+end
+
+-- ============================================
+-- GUI UTAMA
+-- ============================================
+local gui = Instance.new("ScreenGui")
+gui.Name = "PhonixGUI"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = playerGui
+
+-- ============================================
+-- MAIN FRAME (BIRU LEMBUT)
+-- ============================================
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 360, 0, 480)
+mainFrame.Position = UDim2.new(0.5, -180, 0.5, -240)
+mainFrame.BackgroundColor3 = Color3.fromRGB(25, 45, 65)
+mainFrame.BackgroundTransparency = 0.15
+mainFrame.BorderSizePixel = 0
+mainFrame.ClipsDescendants = true
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = gui
+
+local mainCorner = Instance.new("UICorner", mainFrame)
+mainCorner.CornerRadius = UDim.new(0, 12)
+
+local stroke = Instance.new("UIStroke", mainFrame)
+stroke.Color = Color3.fromRGB(80, 140, 200)
+stroke.Thickness = 1.5
+stroke.Transparency = 0.5
+
+-- ============================================
+-- TITLE BAR
+-- ============================================
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 40)
+titleBar.BackgroundColor3 = Color3.fromRGB(20, 35, 55)
+titleBar.BackgroundTransparency = 0.3
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
+local titleCorner = Instance.new("UICorner", titleBar)
+titleCorner.CornerRadius = UDim.new(0, 12)
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(0.6, 0, 1, 0)
+titleLabel.Position = UDim2.new(0, 15, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "PHONIX GUI (KEYLESS)"
+titleLabel.TextColor3 = Color3.fromRGB(180, 210, 255)
+titleLabel.TextSize = 16
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = titleBar
+
+-- Minimize Button (-)
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 32, 0, 32)
+minBtn.Position = UDim2.new(1, -75, 0, 4)
+minBtn.BackgroundColor3 = Color3.fromRGB(40, 60, 85)
+minBtn.Text = "−"
+minBtn.TextColor3 = Color3.fromRGB(220, 220, 255)
+minBtn.TextSize = 24
+minBtn.Font = Enum.Font.GothamBold
+minBtn.BorderSizePixel = 0
+minBtn.Parent = titleBar
+local minCorner = Instance.new("UICorner", minBtn)
+minCorner.CornerRadius = UDim.new(0, 8)
+
+-- Close Button (X)
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 32, 0, 32)
+closeBtn.Position = UDim2.new(1, -38, 0, 4)
+closeBtn.BackgroundColor3 = Color3.fromRGB(80, 40, 50)
+closeBtn.Text = "✕"
+closeBtn.TextColor3 = Color3.fromRGB(255, 180, 180)
+closeBtn.TextSize = 18
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.BorderSizePixel = 0
+closeBtn.Parent = titleBar
+local closeCorner = Instance.new("UICorner", closeBtn)
+closeCorner.CornerRadius = UDim.new(0, 8)
+
+-- ============================================
+-- CLOSE + OPEN BUTTON LOGIC
+-- ============================================
+closeBtn.MouseButton1Click:Connect(function()
+    guiVisible = false
+    gui.Enabled = false
+    if not openButton then
+        createOpenButton()
+    else
+        openButton.Visible = true
+    end
+end)
+
+-- ============================================
+-- MINIMIZE SLIDE ANIMASI
+-- ============================================
+local isMinimized = false
+local originalHeight = 480
+
+minBtn.MouseButton1Click:Connect(function()
+    isMinimized = not isMinimized
+    local targetHeight = isMinimized and 40 or originalHeight
+    local slideInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+    
+    if isMinimized then
+        contentContainer.Visible = false
+        tabBar.Visible = false
+        local t1 = tween:Create(mainFrame, slideInfo, {Size = UDim2.new(0, 360, 0, 40)})
+        t1:Play()
+        minBtn.Text = "□"
+    else
+        contentContainer.Visible = true
+        tabBar.Visible = true
+        local t1 = tween:Create(mainFrame, slideInfo, {Size = UDim2.new(0, 360, 0, originalHeight)})
+        t1:Play()
+        minBtn.Text = "−"
+    end
+end)
+
+-- ============================================
+-- TAB BAR (4 TABS)
+-- ============================================
+local tabBar = Instance.new("Frame")
+tabBar.Size = UDim2.new(1, 0, 0, 35)
+tabBar.Position = UDim2.new(0, 0, 0, 40)
+tabBar.BackgroundColor3 = Color3.fromRGB(20, 35, 55)
+tabBar.BackgroundTransparency = 0.5
+tabBar.BorderSizePixel = 0
+tabBar.Parent = mainFrame
+
+local tabs = {"📋 MAIN", "♾️ INF", "⚙️ GEARS", "🎮 GPASS"}
+local tabButtons = {}
+local activeTab = 1
+
+-- Content container
+local contentContainer = Instance.new("Frame")
+contentContainer.Size = UDim2.new(1, -20, 1, -95)
+contentContainer.Position = UDim2.new(0, 10, 0, 80)
+contentContainer.BackgroundTransparency = 1
+contentContainer.Parent = mainFrame
+
+local function createTabButton(name, index)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.25, -2, 1, -4)
+    btn.Position = UDim2.new(0.25*(index-1)+0.005, 0, 0, 2)
+    btn.BackgroundColor3 = (index == 1) and Color3.fromRGB(50, 100, 150) or Color3.fromRGB(30, 50, 75)
+    btn.BackgroundTransparency = 0.3
+    btn.Text = name
+    btn.TextColor3 = (index == 1) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(220, 230, 255)
+    btn.TextSize = 11
+    btn.Font = Enum.Font.GothamBold
+    btn.BorderSizePixel = 0
+    btn.Parent = tabBar
+    local btnCorner = Instance.new("UICorner", btn)
+    btnCorner.CornerRadius = UDim.new(0, 6)
+    return btn
+end
+
+for i, t in ipairs(tabs) do
+    local btn = createTabButton(t, i)
+    tabButtons[i] = btn
+    btn.MouseButton1Click:Connect(function()
+        activeTab = i
+        for j, b in pairs(tabButtons) do
+            b.BackgroundColor3 = (j == i) and Color3.fromRGB(50, 100, 150) or Color3.fromRGB(30, 50, 75)
+            b.TextColor3 = (j == i) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(220, 230, 255)
+        end
+        for _, child in pairs(contentContainer:GetChildren()) do
+            if child:IsA("ScrollingFrame") then child.Visible = false end
+        end
+        local panel = contentContainer:FindFirstChild("Panel"..i)
+        if panel then panel.Visible = true end
+    end)
+end
+
+-- ============================================
+-- FUNGSI SWITCH
+-- ============================================
+local function createSwitch(parent, name, callback, defaultState)
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1, 0, 0, 45)
+    frame.BackgroundColor3 = Color3.fromRGB(30, 50, 75)
+    frame.BackgroundTransparency = 0.5
+    frame.BorderSizePixel = 0
+    frame.Parent = parent
+    local fCorner = Instance.new("UICorner", frame)
+    fCorner.CornerRadius = UDim.new(0, 8)
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0.7, 0, 1, 0)
+    label.Position = UDim2.new(0, 10, 0, 0)
+    label.BackgroundTransparency = 1
+    label.Text = name
+    label.TextColor3 = Color3.fromRGB(230, 240, 255)
+    label.TextSize = 12
+    label.Font = Enum.Font.GothamBold
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = frame
+
+    local switch = Instance.new("TextButton")
+    switch.Size = UDim2.new(0, 55, 0, 28)
+    switch.Position = UDim2.new(1, -65, 0.5, -14)
+    switch.BackgroundColor3 = defaultState and Color3.fromRGB(0, 140, 100) or Color3.fromRGB(100, 70, 70)
+    switch.Text = defaultState and "ON" or "OFF"
+    switch.TextColor3 = Color3.fromRGB(255, 255, 255)
+    switch.TextSize = 11
+    switch.Font = Enum.Font.GothamBold
+    switch.BorderSizePixel = 0
+    switch.Parent = frame
+    local sCorner = Instance.new("UICorner", switch)
+    sCorner.CornerRadius = UDim.new(0, 14)
+
+    local state = defaultState
+    switch.MouseButton1Click:Connect(function()
+        state = not state
+        switch.BackgroundColor3 = state and Color3.fromRGB(0, 140, 100) or Color3.fromRGB(100, 70, 70)
+        switch.Text = state and "ON" or "OFF"
+        callback(state)
+    end)
+    return {state = state, set = function(newState)
+        state = newState
+        switch.BackgroundColor3 = state and Color3.fromRGB(0, 140, 100) or Color3.fromRGB(100, 70, 70)
+        switch.Text = state and "ON" or "OFF"
+    end}
+end
+
+-- ============================================
+-- PANEL 1: MAIN
+-- ============================================
+local mainPanel = Instance.new("ScrollingFrame")
+mainPanel.Name = "Panel1"
+mainPanel.Size = UDim2.new(1, 0, 1, 0)
+mainPanel.BackgroundTransparency = 1
+mainPanel.ScrollBarThickness = 4
+mainPanel.CanvasSize = UDim2.new(0, 0, 0, 190)
+mainPanel.Parent = contentContainer
+mainPanel.Visible = true
+
+local mainLayout = Instance.new("UIListLayout", mainPanel)
+mainLayout.Padding = UDim.new(0, 6)
+
+-- Auto Collect
+local collectRemote = events:WaitForChild("collect")
+local collectArgs = {"47cdd16c-7e09-4d49-bb67-f65d26086f76"}
+local collectRunning = false
+local collectLoop = nil
+
+local function startAutoCollect()
+    if collectLoop then task.cancel(collectLoop); collectLoop = nil end
+    collectLoop = task.spawn(function()
+        while collectRunning do
+            pcall(function() collectRemote:FireServer(unpack(collectArgs)) end)
+            task.wait(0.1)
+        end
+    end)
+end
+
+local collectSwitch = createSwitch(mainPanel, "🧺 Auto Collect (Feast Game)", function(state)
+    collectRunning = state
+    if state then startAutoCollect() else if collectLoop then task.cancel(collectLoop); collectLoop = nil end end
+end, false)
+
+-- Auto Upload
+local uploadRemote = events:WaitForChild("uploadAll")
+local uploadRunning = false
+local uploadLoop = nil
+
+local function startAutoUpload()
+    if uploadLoop then task.cancel(uploadLoop); uploadLoop = nil end
+    uploadLoop = task.spawn(function()
+        while uploadRunning do
+            pcall(function() uploadRemote:FireServer() end)
+            task.wait(0.1)
+        end
+    end)
+end
+
+local uploadSwitch = createSwitch(mainPanel, "📹 Auto Upload YouTube", function(state)
+    uploadRunning = state
+    if state then startAutoUpload() else if uploadLoop then task.cancel(uploadLoop); uploadLoop = nil end end
+end, false)
+
+-- Auto Claim
+local claimRemote = events:WaitForChild("claimAll")
+local claimRunning = false
+local claimLoop = nil
+
+local function startAutoClaim()
+    if claimLoop then task.cancel(claimLoop); claimLoop = nil end
+    claimLoop = task.spawn(function()
+        while claimRunning do
+            pcall(function() claimRemote:FireServer() end)
+            task.wait(0.1)
+        end
+    end)
+end
+
+local claimSwitch = createSwitch(mainPanel, "💰 Auto Claim Money", function(state)
+    claimRunning = state
+    if state then startAutoClaim() else if claimLoop then task.cancel(claimLoop); claimLoop = nil end end
+end, false)
+
+-- ============================================
+-- PANEL 2: INF
+-- ============================================
+local infPanel = Instance.new("ScrollingFrame")
+infPanel.Name = "Panel2"
+infPanel.Size = UDim2.new(1, 0, 1, 0)
+infPanel.BackgroundTransparency = 1
+infPanel.ScrollBarThickness = 4
+infPanel.CanvasSize = UDim2.new(0, 0, 0, 80)
+infPanel.Visible = false
+infPanel.Parent = contentContainer
+
+local buyGearRemote = events:WaitForChild("buyGear")
+local hotSauceArgs = {"Hot Sauce", -1/0}
+
+local infBtn = Instance.new("TextButton")
+infBtn.Size = UDim2.new(1, 0, 0, 50)
+infBtn.BackgroundColor3 = Color3.fromRGB(40, 70, 100)
+infBtn.Text = "🔥 INF MONEY (Hot Sauce) 🔥"
+infBtn.TextColor3 = Color3.fromRGB(255, 220, 150)
+infBtn.TextSize = 13
+infBtn.Font = Enum.Font.GothamBold
+infBtn.BorderSizePixel = 0
+infBtn.Parent = infPanel
+local infCorner = Instance.new("UICorner", infBtn)
+infCorner.CornerRadius = UDim.new(0, 8)
+
+infBtn.MouseButton1Click:Connect(function()
+    pcall(function()
+        buyGearRemote:FireServer(unpack(hotSauceArgs))
+        print("🔥 Hot Sauce bought (inf money)")
+    end)
+end)
+
+-- ============================================
+-- PANEL 3: GEARS
+-- ============================================
+local gearsPanel = Instance.new("ScrollingFrame")
+gearsPanel.Name = "Panel3"
+gearsPanel.Size = UDim2.new(1, 0, 1, 0)
+gearsPanel.BackgroundTransparency = 1
+gearsPanel.ScrollBarThickness = 4
+gearsPanel.CanvasSize = UDim2.new(0, 0, 0, 120)
+gearsPanel.Visible = false
+gearsPanel.Parent = contentContainer
+
+local buyYoutuberRemote = events:WaitForChild("buyYoutuber")
+local feastArgs = {"Feast Games", 1}
+local feastRunning = false
+local feastLoop = nil
+
+local function startBuyFeast()
+    if feastLoop then task.cancel(feastLoop); feastLoop = nil end
+    feastLoop = task.spawn(function()
+        while feastRunning do
+            pcall(function() buyYoutuberRemote:FireServer(unpack(feastArgs)) end)
+            task.wait(0.1)
+        end
+    end)
+end
+
+local feastSwitch = createSwitch(gearsPanel, "🎮 Auto Buy Feast Game", function(state)
+    feastRunning = state
+    if state then startBuyFeast() else if feastLoop then task.cancel(feastLoop); feastLoop = nil end end
+end, false)
+
+local wifiArgs = {"100G WiFi Router", 1}
+local wifiRunning = false
+local wifiLoop = nil
+
+local function startBuyWiFi()
+    if wifiLoop then task.cancel(wifiLoop); wifiLoop = nil end
+    wifiLoop = task.spawn(function()
+        while wifiRunning do
+            pcall(function() buyGearRemote:FireServer(unpack(wifiArgs)) end)
+            task.wait(0.1)
+        end
+    end)
+end
+
+local wifiSwitch = createSwitch(gearsPanel, "📡 Auto Buy 100G WiFi Router", function(state)
+    wifiRunning = state
+    if state then startBuyWiFi() else if wifiLoop then task.cancel(wifiLoop); wifiLoop = nil end end
+end, false)
+
+local infoLabel = Instance.new("TextLabel")
+infoLabel.Size = UDim2.new(1, -10, 0, 20)
+infoLabel.Position = UDim2.new(0, 5, 0, 100)
+infoLabel.BackgroundTransparency = 1
+infoLabel.Text = "ℹ️ Butuh INF MONEY dari tab INF"
+infoLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+infoLabel.TextSize = 9
+infoLabel.Font = Enum.Font.Gotham
+infoLabel.Parent = gearsPanel
+
+-- ============================================
+-- PANEL 4: GAMEPASS (Infinite Rebirths)
+-- ============================================
+local gpPanel = Instance.new("ScrollingFrame")
+gpPanel.Name = "Panel4"
+gpPanel.Size = UDim2.new(1, 0, 1, 0)
+gpPanel.BackgroundTransparency = 1
+gpPanel.ScrollBarThickness = 4
+gpPanel.CanvasSize = UDim2.new(0, 0, 0, 80)
+gpPanel.Visible = false
+gpPanel.Parent = contentContainer
+
+local rebirthBtn = Instance.new("TextButton")
+rebirthBtn.Size = UDim2.new(1, 0, 0, 50)
+rebirthBtn.BackgroundColor3 = Color3.fromRGB(80, 50, 50)
+rebirthBtn.Text = "♾️ UNLOCK INFINITE REBIRTHS"
+rebirthBtn.TextColor3 = Color3.fromRGB(255, 215, 100)
+rebirthBtn.TextSize = 13
+rebirthBtn.Font = Enum.Font.GothamBold
+rebirthBtn.BorderSizePixel = 0
+rebirthBtn.Parent = gpPanel
+local rebirthCorner = Instance.new("UICorner", rebirthBtn)
+rebirthCorner.CornerRadius = UDim.new(0, 8)
+
+rebirthBtn.MouseButton1Click:Connect(function()
+    pcall(function()
+        player.gamepassValues.infiniteRebirths.Value = true
+        print("♾️ Infinite Rebirths Unlocked!")
+    end)
+end)
+
+-- ============================================
+-- DRAG (PC + Mobile)
+-- ============================================
+local dragging = false
+local dragStart, frameStartPos
+
+local function onInputBegan(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        local hit = gui:GetGuiObjectsAtPosition(input.Position.X, input.Position.Y)
+        local isTitleBar = false
+        for _, obj in pairs(hit) do
+            if obj == titleBar or obj:IsDescendantOf(titleBar) then
+                if obj ~= minBtn and obj ~= closeBtn and not obj:IsDescendantOf(tabBar) then
+                    isTitleBar = true
+                    break
+                end
+            end
+        end
+        if isTitleBar then
+            dragging = true
+            dragStart = input.Position
+            frameStartPos = mainFrame.Position
+        end
+    end
+end
+
+local function onInputChanged(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(frameStartPos.X.Scale, frameStartPos.X.Offset + delta.X, frameStartPos.Y.Scale, frameStartPos.Y.Offset + delta.Y)
+    end
+end
+
+local function onInputEnded(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end
+
+userInput.InputBegan:Connect(onInputBegan)
+userInput.InputChanged:Connect(onInputChanged)
+userInput.InputEnded:Connect(onInputEnded)
+
+print("✅ PHONIX GUI (KEYLESS) LOADED!")
+print("📋 MAIN | ♾️ INF | ⚙️ GEARS | 🎮 GPASS")
+print("🔄 Klik X untuk close, muncul tombol M (bisa di-drag)")
